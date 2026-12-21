@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self' blob: data:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; object-src 'none'"
+  /><title>PoseFuse</title>
+  <link rel="icon" href="/posefuse.svg" /><link
+    rel="stylesheet"
+    href="/src/style.css"
+  /><link rel="stylesheet" href="/src/ui.css" /><link
+    rel="stylesheet"
+    href="/src/studio.css"
+  />
+  <div id="welcome" inert>
+    <div class="shell">
+      <div class="bar">
+        <img src="/posefuse.svg" width="40" /><strong>PoseFuse</strong
+        ><small class="badge">v__VERSION__</small><i></i>
+        <div class="segments">
+          <button id="en">EN</button><button id="ru">RU</button>
+        </div>
+        <button id="guide">Руководство</button
+        ><button id="preferences">Настройки</button>
+      </div>
+      <div class="hero">
+        <div>
+          <small>POSEFUSE　 /　 3D ANIMATION</small>
+          <h1>Студия движения</h1>
+          <p>
+            Создавайте позы, соединяйте их в анимацию и проверяйте результат в
+            3D.
+          </p>
+          <div class="bar">
+            <button class="primary" id="newProject">Создать проект</button
+            ><button id="openStart">Открыть</button>
+          </div>
+        </div>
+        <img src="/stride.png" alt="" />
+        <div class="rail"></div>
+      </div>
+      <div class="columns">
+        <div>
+          <h2>Недавние проекты</h2>
+          <div id="recent"></div>
+        </div>
+        <div>
+          <h2>Быстрый старт</h2>
+          <div class="actions">
+            <button id="startNew">Создать проект</button
+            ><button id="demo">Персонаж Hero</button
+            ><button id="startImport">Импорт GLB / GLTF</button
+            ><button id="recover">Восстановить работу</button>
+          </div>
+        </div>
+      </div>
+      <div id="notice" role="status">Загрузка инструментов…</div>
+    </div>
+  </div>
+  <header>
+    <button id="home" title="Закрыть проект">
+      <img src="/posefuse.svg" width="29" />PoseFuse</button
+    ><button id="projectName" title="Переименовать проект">Без имени</button
+    ><small id="state"></small><button id="import">＋ Импорт</button
+    ><input hidden multiple type="file" id="files" /><button id="save">
+      Сохранить</button
+    ><button id="open">Открыть</button
+    ><input hidden type="file" id="project" /><button id="restore" hidden>
+      Из автокопии</button
+    ><i></i
+    ><input
+      id="clipname"
+      value="Clip_01"
+      maxlength="48"
+      title="Имя клипа"
+    /><button id="publish">Клип скелета</button
+    ><button id="catalog">Клипы</button
+    ><button id="download" hidden>JSON</button
+    ><button id="json" hidden>Клип JSON</button
+    ><button id="export">Сцена GLB</button
+    ><button id="prefs" title="Настройки"></button
+    ><button id="newFromEditor" hidden></button
+    ><button id="more" title="Проект и расширения"></button>
+  </header>
+  <main>
+    <aside>
+      <h3>Сцена</h3>
+      <input id="filter" placeholder="Найти кость…" />
+      <div id="shelf" hidden></div>
+      <div id="tree"></div>
+    </aside>
+    <section>
+      <nav>
+        <button id="left">◧</button><button id="d">Тянуть</button
+        ><button id="g">✥　G</button><button id="r">⟳　R</button
+        ><button id="s">⤢　S</button><button id="local">Локально</button
+        ><button id="bones">Скелет</button><i></i
+        ><button id="fps">◫　FPS</button><button id="right">◨</button>
+      </nav>
+      <div id="view">
+        <canvas></canvas>
+        <div id="markers"></div>
+        <small id="label">ПЕРСПЕКТИВА</small
+        ><small id="tip">ЛКМ · орбита　 ПКМ · сдвиг　 F · фокус</small>
+      </div>
+    </section>
+    <aside id="props">
+      <h3>Свойства</h3>
+      <b id="name"></b><button hidden id="multi"></button>
+      <div id="batch" hidden></div>
+      <div id="fields"></div>
+      <div id="hand"></div>
+      <div id="camera" hidden><h3>Камера FPS</h3></div>
+      <div id="clips"></div>
+    </aside>
+  </main>
+  <footer>
+    <nav>
+      <button id="undo">↶</button><button id="redo">↷</button
+      ><button id="erase"></button><button id="prev">◂│</button
+      ><button id="play">▶</button><button id="next">│▸</button
+      ><button id="loop" class="on">↻</button
+      ><select id="speed">
+        <option>0.25</option>
+        <option>0.5</option>
+        <option selected>1</option>
+        <option>2</option></select
+      >× <b id="time"></b><button id="key">◆　Поза · Пробел</button>Шаг<input
+        id="step"
+        type="number"
+        value="15"
+        min="1"
+      />Конец<input id="end" type="number" value="120" min="1" /><select
+        id="ease"
+        title="Кривая перехода"
+      >
+        <option>Плавно</option>
+        <option>Линейно</option>
+        <option>Разгон</option>
+        <option>Торможение</option></select
+      ><button id="curve" title="Сглаживание">100%</button><i></i
+      ><span id="keyCount"></span><button id="minus">−</button
+      ><button id="plus">＋</button>
+    </nav>
+    <div id="scroll"><div id="track"></div></div>
+    <small id="perf"></small>
+    <div id="status"></div>
+  </footer>
+  <script type="module" src="/src/start.ts"></script>
+</html>

@@ -1,0 +1,1 @@
+﻿{"name":"Пауза в позе","version":"1.0.0","author":"Keyframe","description":"Дублирует текущую позу через 12 кадров и передвигает курсор. Существующие ключи защищены.","api":1,"keyframeMajor":1,"capabilities":["timeline.hold"],"commands":[{"title":"Удержать позу · 12 кадров","type":"timeline.hold","frames":12}]}

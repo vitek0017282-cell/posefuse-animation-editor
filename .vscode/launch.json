@@ -1,0 +1,14 @@
+﻿{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PoseFuse · Редактор",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable":"npm", "runtimeArgs":["run","editor"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}

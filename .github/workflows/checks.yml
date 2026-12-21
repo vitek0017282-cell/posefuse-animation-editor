@@ -1,0 +1,96 @@
+name: PoseFuse Alpha
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22.22.0
+          cache: npm
+      - run: npm ci
+      - run: node desktop/checksums.mjs --check-version
+      - run: npx playwright install chromium
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:alpha
+      - run: npm run pack -- --dir
+      - run: npm run test:desktop
+  package:
+    needs: checks
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-2025, os: Windows, arch: x64 }
+          - { runner: windows-11-arm, os: Windows, arch: arm64 }
+          - { runner: macos-15-intel, os: macOS, arch: x64 }
+          - { runner: macos-15, os: macOS, arch: arm64 }
+          - { runner: ubuntu-24.04, os: Linux, arch: x64 }
+          - { runner: ubuntu-24.04-arm, os: Linux, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 22.22.0
+          architecture: ${{ matrix.arch }}
+          cache: npm
+      - run: node -e "if(process.arch!=='${{ matrix.arch }}') process.exit(1)"
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarchive-tools libnss3 libgtk-3-0 xz-utils xvfb xauth
+      - run: npm ci
+      - run: npm run build
+      - run: npm run pack
+        env:
+          CSC_LINK: ${{ github.event_name == 'push' && github.ref_type == 'tag' && (runner.os == 'Windows' && secrets.WIN_PFX || runner.os == 'macOS' && secrets.MAC_P12) || '' }}
+          CSC_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && (runner.os == 'Windows' && secrets.WIN_PASSWORD || runner.os == 'macOS' && secrets.MAC_PASSWORD) || '' }}
+          APPLE_ID: ${{ github.event_name == 'push' && github.ref_type == 'tag' && runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_TEAM_ID: ${{ github.event_name == 'push' && github.ref_type == 'tag' && runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:desktop
+      - if: runner.os != 'Linux'
+        run: npm run test:desktop
+      - run: node desktop/checksums.mjs --collect
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: PoseFuse-${{ matrix.os }}-${{ matrix.arch }}
+          path: bundles/*
+          if-no-files-found: error
+          compression-level: 0
+  draft:
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          path: bundles
+          merge-multiple: true
+      - run: node desktop/checksums.mjs --all
+      - run: gh release create "$GITHUB_REF_NAME" bundles/* --verify-tag --draft --prerelease --title "PoseFuse $GITHUB_REF_NAME" --notes-file RELEASE.md
+        env:
+          GH_TOKEN: ${{ github.token }}
