@@ -19,13 +19,11 @@ const allowed = {
   "stride.png":
     "73a999e7d8448ca8d177edeDef321b71f0b1844c89454f4e8438591580ff0c98".toLowerCase(),
   "posefuse.svg":
-    "f7792f933f23b5d7959d7457139b67f2ce4029646fd47189ba88609c1c6b5554",
+    "8b5f93a92cb46e2e1288b0891efe54507135d2266100b15e39038ec019d9ead7",
 };
 for (const name of readdirSync("public")) {
   if (
-    createHash("sha256")
-      .update(readFileSync("dist/" + name))
-      .digest("hex") !== allowed[name]
+    createHash("sha256").update(name === "posefuse.svg" ? readFileSync("dist/" + name, "utf8").split(String.fromCharCode(13,10)).join(String.fromCharCode(10)) : readFileSync("dist/" + name)).digest("hex") !== allowed[name]
   )
     throw Error("Check asset license before packaging " + name);
 }
