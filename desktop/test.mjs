@@ -5,7 +5,7 @@ import { resolve, dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 function unpacked() {
   const folder = readdirSync("release").find(
@@ -32,10 +32,19 @@ const resources =
   process.platform === "darwin"
     ? resolve(dirname(executablePath), "../Resources")
     : join(dirname(executablePath), "resources");
-const env = { ...process.env, POSEFUSE_QA_ID: randomUUID() };
+// Windows may expose the temp directory under a short path. Both QA children
+// must use the canonical spelling when they create and verify the same export.
+const temp = await realpath(tmpdir());
+const env = {
+  ...process.env,
+  TMPDIR: temp,
+  TMP: temp,
+  TEMP: temp,
+  POSEFUSE_QA_ID: randomUUID(),
+};
 const app = await electron.launch({
   executablePath,
-  cwd: tmpdir(),
+  cwd: temp,
   env,
   args: process.env.CI ? ["--enable-unsafe-swiftshader"] : [],
   timeout: 30000,
@@ -70,7 +79,7 @@ try {
     new StdioClientTransport({
       command: process.execPath,
       args: [join(resources, "bridge", "mcp.mjs")],
-      cwd: tmpdir(),
+      cwd: temp,
       env,
     }),
   );
